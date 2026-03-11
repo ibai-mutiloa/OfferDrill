@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OfferDrill - AI Mock Interviewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .info-box {
+            background: #f5f5f5;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 3px;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .question-card {
+            background: #f9f9f9;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .question-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .question-card .number {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 35px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .question-card .category {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #667eea;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-left: 10px;
+            font-weight: 500;
+        }
+
+        .question-card .question-text {
+            font-size: 1.1em;
+            margin: 15px 0;
+            color: #333;
+        }
+
+        .question-card textarea {
+            margin-top: 15px;
+            min-height: 100px;
+        }
+
+        .answer-display {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .score-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .score-badge.high {
+            background: #4caf50;
+        }
+
+        .score-badge.medium {
+            background: #ff9800;
+        }
+
+        .score-badge.low {
+            background: #f44336;
+        }
+
+        .feedback {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button-group button {
+            flex: 1;
+        }
+
+        .error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 3px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #667eea;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .summary-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 OfferDrill</h1>
+            <p>AI-Powered Mock Interview Generator</p>
+        </header>
+
+        <!-- Section 1: Job Offer Input -->
+        <div class="section active" id="section-job-offer">
+            <div class="card">
+                <h2>Step 1: Paste Job Offer</h2>
+                <p>Paste the complete job offer or job description. We'll extract key information and generate a personalized mock interview.</p>
+                
+                <textarea id="job-offer-text" placeholder="Paste the job offer here..."></textarea>
+                
+                <button onclick="processJobOffer()">
+                    ✨ Process Job Offer & Create Interview
+                </button>
+
+                <div class="error" id="error-job-offer"></div>
+                <div class="loading" id="loading-job-offer">
+                    <div class="spinner"></div>
+                    <p>Processing your job offer...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Interview Preview -->
+        <div class="section" id="section-preview">
+            <div class="card">
+                <h2>Interview Details</h2>
+                
+                <div class="info-box">
+                    <strong>Company:</strong> <span id="preview-company">-</span>
+                </div>
+                <div class="info-box">
+                    <strong>Position:</strong> <span id="preview-role">-</span>
+                </div>
+                <div class="info-box">
+                    <strong>Tech Stack:</strong> <span id="preview-tech">-</span>
+                </div>
+                <div class="info-box">
+                    <strong>Seniority Level:</strong> <span id="preview-seniority">-</span>
+                </div>
+
+                <button onclick="startInterview()">
+                    🚀 Start Interview (7 Questions)
+                </button>
+
+                <button onclick="goBack()" style="background: #999;">
+                    ← Go Back
+                </button>
+
+                <div class="loading" id="loading-generate">
+                    <div class="spinner"></div>
+                    <p>Generating personalized interview...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Interview Questions -->
+        <div class="section" id="section-interview">
+            <div class="card">
+                <h2>Technical Interview</h2>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+                <p id="progress-text" style="text-align: center; color: #666; margin-bottom: 20px;">Question 0 of 0</p>
+
+                <div id="questions-container"></div>
+
+                <div class="button-group">
+                    <button onclick="submitAllAnswers()" id="submit-btn">
+                        ✅ Submit All Answers & Get Results
+                    </button>
+                </div>
+
+                <div class="loading" id="loading-submit">
+                    <div class="spinner"></div>
+                    <p>Evaluating your answers...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Results Summary -->
+        <div class="section" id="section-summary">
+            <div class="card">
+                <h2>📊 Interview Results</h2>
+                
+                <div class="summary-stats">
+                    <div class="stat">
+                        <div class="stat-value" id="final-score">0</div>
+                        <div class="stat-label">Overall Score</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="questions-answered">0</div>
+                        <div class="stat-label">Questions Answered</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Category Breakdown</h3>
+                <div id="category-scores"></div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Overall Assessment</h3>
+                <div id="assessment" class="info-box"></div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">💪 Your Strengths</h3>
+                <ul id="strengths-list" style="margin-left: 20px;"></ul>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">🎯 Areas for Improvement</h3>
+                <ul id="improvements-list" style="margin-left: 20px;"></ul>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">💡 Recommendations</h3>
+                <div id="recommendation" class="info-box"></div>
+
+                <div class="button-group">
+                    <button onclick="viewAnswers()">
+                        👀 View All Answers
+                    </button>
+                    <button onclick="startOver()" style="background: #999;">
+                        🔄 Start Over
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 5: Detailed Answers View -->
+        <div class="section" id="section-answers">
+            <div class="card">
+                <h2>Detailed Feedback</h2>
+                <div id="answers-container"></div>
+                <button onclick="goToSummary()" style="background: #999;">
+                    ← Back to Summary
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentSessionId = null;
+        let currentQuestions = [];
+        let currentAnswers = {}; // question_id -> answer_text
+
+        // API Base URL
+        const API_URL = 'http://localhost:8000';
+
+        // ============================================================================
+        // Navigation Functions
+        // ============================================================================
+
+        function showSection(sectionId) {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => section.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function goBack() {
+            showSection('section-job-offer');
+        }
+
+        function goToSummary() {
+            showSection('section-summary');
+        }
+
+        function startOver() {
+            currentSessionId = null;
+            currentQuestions = [];
+            currentAnswers = {};
+            document.getElementById('job-offer-text').value = '';
+            showSection('section-job-offer');
+        }
+
+        // ============================================================================
+        // Job Offer Processing
+        // ============================================================================
+
+        async function processJobOffer() {
+            const jobOfferText = document.getElementById('job-offer-text').value.trim();
+            
+            if (!jobOfferText) {
+                showError('job-offer', 'Please paste a job offer');
+                return;
+            }
+
+            showLoading('job-offer', true);
+            hideError('job-offer');
+
+            try {
+                const response = await fetch(`${API_URL}/extract-offer`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_offer_text: jobOfferText })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to process job offer');
+                }
+
+                const data = await response.json();
+                currentSessionId = data.session_id;
+
+                // Display preview
+                document.getElementById('preview-company').textContent = data.company || '-';
+                document.getElementById('preview-role').textContent = data.role || '-';
+                document.getElementById('preview-tech').textContent = (data.tech_stack || []).join(', ') || '-';
+                document.getElementById('preview-seniority').textContent = data.seniority_level || '-';
+
+                showLoading('job-offer', false);
+                showSection('section-preview');
+
+            } catch (error) {
+                showError('job-offer', `Error: ${error.message}`);
+                showLoading('job-offer', false);
+            }
+        }
+
+        // ============================================================================
+        // Interview Generation
+        // ============================================================================
+
+        async function startInterview() {
+            showLoading('generate', true);
+
+            try {
+                const response = await fetch(
+                    `${API_URL}/generate-interview?session_id=${currentSessionId}&num_questions=7`,
+                    { method: 'POST' }
+                );
+
+                if (!response.ok) {
+                    throw new Error('Failed to generate interview');
+                }
+
+                const data = await response.json();
+                currentQuestions = data.questions;
+
+                // Render questions
+                renderQuestions();
+                updateProgress();
+
+                showLoading('generate', false);
+                showSection('section-interview');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showLoading('generate', false);
+            }
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            currentQuestions.forEach((question) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-card';
+                questionDiv.innerHTML = `
+                    <div>
+                        <span class="number">${question.number}</span>
+                        <span class="category">${question.category}</span>
+                    </div>
+                    <div class="question-text">${question.text}</div>
+                    <textarea id="answer-${question.id}" placeholder="Type your answer here... (Think out loud, explain your approach)"></textarea>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function updateProgress() {
+            const total = currentQuestions.length;
+            const answered = Object.keys(currentAnswers).length;
+            const percentage = total > 0 ? (answered / total) * 100 : 0;
+
+            document.getElementById('progress-text').textContent = `Question ${answered} of ${total}`;
+            document.getElementById('progress-fill').style.width = percentage + '%';
+        }
+
+        // ============================================================================
+        // Answer Submission
+        // ============================================================================
+
+        async function submitAllAnswers() {
+            // Collect all answers
+            currentAnswers = {};
+            for (const question of currentQuestions) {
+                const textarea = document.getElementById(`answer-${question.id}`);
+                const answer = textarea.value.trim();
+                
+                if (!answer) {
+                    showError('submit', 'Please answer all questions');
+                    return;
+                }
+
+                currentAnswers[question.id] = answer;
+            }
+
+            showLoading('submit', true);
+
+            try {
+                // Submit each answer
+                for (const question of currentQuestions) {
+                    const response = await fetch(`${API_URL}/submit-answer`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            session_id: currentSessionId,
+                            question_id: question.id,
+                            answer_text: currentAnswers[question.id]
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to submit answer');
+                    }
+                }
+
+                // Get summary
+                await fetchAndDisplaySummary();
+                showLoading('submit', false);
+                showSection('section-summary');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showLoading('submit', false);
+            }
+        }
+
+        async function fetchAndDisplaySummary() {
+            try {
+                const response = await fetch(`${API_URL}/summary/${currentSessionId}`);
+                const summary = await response.json();
+
+                // Display scores
+                document.getElementById('final-score').textContent = summary.overall_score.toFixed(1);
+                document.getElementById('questions-answered').textContent = Object.keys(currentAnswers).length;
+
+                // Category scores
+                const categoryDiv = document.getElementById('category-scores');
+                categoryDiv.innerHTML = '';
+                for (const [category, score] of Object.entries(summary.category_scores)) {
+                    const badge = document.createElement('div');
+                    badge.className = 'stat';
+                    badge.innerHTML = `
+                        <div style="text-transform: capitalize;">${category}</div>
+                        <div class="stat-value">${score.toFixed(1)}</div>
+                    `;
+                    categoryDiv.appendChild(badge);
+                }
+
+                // Assessment
+                document.getElementById('assessment').textContent = summary.overall_assessment;
+
+                // Strengths
+                const strengthsList = document.getElementById('strengths-list');
+                strengthsList.innerHTML = summary.strengths
+                    .map(s => `<li>${s}</li>`)
+                    .join('');
+
+                // Improvements
+                const improvementsList = document.getElementById('improvements-list');
+                improvementsList.innerHTML = summary.areas_for_improvement
+                    .map(i => `<li>${i}</li>`)
+                    .join('');
+
+                // Recommendation
+                document.getElementById('recommendation').textContent = summary.recommendation;
+
+            } catch (error) {
+                console.error('Error fetching summary:', error);
+            }
+        }
+
+        async function viewAnswers() {
+            try {
+                const response = await fetch(`${API_URL}/session/${currentSessionId}`);
+                const session = await response.json();
+
+                const container = document.getElementById('answers-container');
+                container.innerHTML = '';
+
+                session.questions.forEach((q) => {
+                    const div = document.createElement('div');
+                    div.className = 'question-card';
+                    
+                    if (q.answer) {
+                        let scoreClass = 'high';
+                        if (q.answer.score < 5) scoreClass = 'low';
+                        else if (q.answer.score < 7) scoreClass = 'medium';
+
+                        div.innerHTML = `
+                            <div>
+                                <span class="number">${q.number}</span>
+                                <span class="category">${q.category}</span>
+                                <span class="score-badge ${scoreClass}">${q.answer.score.toFixed(1)}/10</span>
+                            </div>
+                            <div class="question-text" style="margin-top: 15px;"><strong>Question:</strong></div>
+                            <p>${q.text}</p>
+                            <div class="answer-display">
+                                <strong>Your Answer:</strong>
+                                <p style="margin-top: 10px;">${q.answer.text}</p>
+                            </div>
+                            <div class="feedback">
+                                <strong>Feedback:</strong>
+                                <p style="margin-top: 10px;">${q.answer.feedback}</p>
+                            </div>
+                        `;
+                    } else {
+                        div.innerHTML = `
+                            <div>
+                                <span class="number">${q.number}</span>
+                                <span class="category">${q.category}</span>
+                            </div>
+                            <p style="margin-top: 15px;"><em>Not answered</em></p>
+                        `;
+                    }
+
+                    container.appendChild(div);
+                });
+
+                showSection('section-answers');
+
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        // ============================================================================
+        // UI Helper Functions
+        // ============================================================================
+
+        function showLoading(prefix, show) {
+            const element = document.getElementById(`loading-${prefix}`);
+            if (show) {
+                element.classList.add('active');
+            } else {
+                element.classList.remove('active');
+            }
+        }
+
+        function showError(prefix, message) {
+            const element = document.getElementById(`error-${prefix}`);
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        function hideError(prefix) {
+            const element = document.getElementById(`error-${prefix}`);
+            element.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
