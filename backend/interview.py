@@ -7,7 +7,7 @@ import os
 import json
 import re
 from typing import List, Dict, Tuple
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from openai import OpenAI
 from models import InterviewSession, InterviewQuestion, UserAnswer, SampleQuestion
 from rag import search_similar_questions, get_questions_by_category
@@ -212,8 +212,11 @@ def generate_interview_summary(
     Generate a comprehensive summary of the interview with insights.
     """
     
-    # Get all answers for this session
-    answers = db.query(UserAnswer).filter(
+    # Get all answers for this session, eagerly loading the question relationship
+    # to avoid lazy loading / N+1 queries when accessing answer.question.category
+    answers = db.query(UserAnswer).options(
+        joinedload(UserAnswer.question)
+    ).filter(
         UserAnswer.session_id == session.id
     ).all()
     

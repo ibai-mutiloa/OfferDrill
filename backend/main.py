@@ -225,9 +225,14 @@ async def submit_answer(request: AnswerSubmission, db: Session = Depends(get_db)
         )
         
         db.add(user_answer)
+        db.flush()  # Flush so the new answer is visible in the next query
         
-        # Update session overall score
-        session.overall_score = (session.overall_score + score) / 2
+        # Update session overall score: compute true mean across all submitted answers
+        scores = db.query(UserAnswer.score).filter(
+            UserAnswer.session_id == request.session_id,
+            UserAnswer.score != None
+        ).all()
+        session.overall_score = sum(s[0] for s in scores) / len(scores)
         db.commit()
         
         return {

@@ -60,23 +60,23 @@ def search_similar_questions(
     # Get embedding for query
     query_embedding = get_embedding(query_text)
     
-    # Build SQL query with pgvector cosine distance
-    # pgvector uses <-> operator for cosine distance (smaller = more similar)
+    # Build SQL query with pgvector cosine distance.
+    # We rely solely on ORDER BY + LIMIT to return the top-K closest results.
+    # A WHERE-based threshold was removed: pgvector cosine distance returns values
+    # in [0, 2], so a fixed cutoff is hard to tune correctly and filters too aggressively.
     sql_query = """
     SELECT id, question_text, category, difficulty, tech_stack, embedding
     FROM sample_questions
-    WHERE (embedding <-> :embedding) < :distance_threshold
     """
     
     # Add tech_stack filtering if provided
     if tech_stack:
-        sql_query += " AND tech_stack && :tech_stack"
+        sql_query += " WHERE tech_stack && :tech_stack"
     
     sql_query += f" ORDER BY embedding <-> :embedding LIMIT {limit}"
     
     params = {
         "embedding": query_embedding,
-        "distance_threshold": 1 - similarity_threshold,  # Convert similarity to distance
     }
     
     if tech_stack:
